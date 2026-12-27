@@ -33,7 +33,8 @@ build/
 .vscode/
 
 ### Datos locales ###
+# Con «/» al inicio: solo las carpetas de datos de la raíz, no el paquete integration/almacen del código
 .env
-datos-trabajo/
-almacen/
+/datos-trabajo/
+/almacen/
 *.log

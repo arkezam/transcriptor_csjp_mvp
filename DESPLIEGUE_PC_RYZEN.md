@@ -88,12 +88,14 @@ Si el repositorio es privado, GitHub pide tu usuario y un token de acceso, no la
 
 ```bash
 CLAVE=$(openssl rand -hex 24); echo "$CLAVE"     # anótala: va en el .env del portal
-sudo mysql -e "CREATE DATABASE transcriptor CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-  CREATE USER 'transcriptor'@'localhost' IDENTIFIED BY '$CLAVE';
+sudo mysql -e "CREATE DATABASE IF NOT EXISTS transcriptor CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+  CREATE USER IF NOT EXISTS 'transcriptor'@'localhost' IDENTIFIED BY '$CLAVE';
+  ALTER USER 'transcriptor'@'localhost' IDENTIFIED BY '$CLAVE';
   GRANT ALL PRIVILEGES ON transcriptor.* TO 'transcriptor'@'localhost';"
 ```
 
-Las tablas las crea el portal al arrancar.
+`sudo` pide la contraseña de tu usuario de Ubuntu, no la de Windows. Se puede repetir sin problema:
+cada vez deja la clave nueva, que es la que va en `DB_CLAVE`. Las tablas las crea el portal al arrancar.
 
 ## 5. Portal
 
