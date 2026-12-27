@@ -1,0 +1,135 @@
+@let x = i();
+<header>
+  <button class="tc mono" type="button" title="Escuchar desde aquí" (click)="rep.ir(x.inicioSeg, true)">{{ tc(x.inicioSeg) }}</button>
+
+  <select class="quien" aria-label="Quién interviene" [disabled]="bloqueada()" (change)="quien($any($event.target).value)">
+    <option value="" [selected]="!x.rolCorregido">{{ x.rolCorregido ? 'Usar la voz detectada' : (x.hablante || x.vozEtiqueta || 'Sin voz') }}</option>
+    @for (o of store.opciones(); track o.valor) {
+      <option [value]="o.valor" [selected]="o.valor === valorQuien()">{{ o.etiqueta }}</option>
+    }
+  </select>
+
+  <select aria-label="Acto" [disabled]="bloqueada()" (change)="acto($any($event.target).value)">
+    @for (a of actos(); track a.codigo) {
+      <option [value]="a.codigo" [selected]="a.codigo === x.acto">{{ a.etiqueta }}</option>
+    }
+  </select>
+
+  @if (mostrarSeccion()) {
+    <select aria-label="Sección" [disabled]="bloqueada()" (change)="seccion($any($event.target).value)">
+      @for (s of catalogo.secciones(); track s.codigo) {
+        <option [value]="s.codigo" [selected]="s.codigo === x.seccion">{{ s.etiqueta }}</option>
+      }
+    </select>
+  }
+  @if (meta()?.requiereDestino || x.acto === 'PEDIR_ACREDITACION') {
+    <select aria-label="Parte" [disabled]="bloqueada()" (change)="destino($any($event.target).value)">
+      <option value="" [selected]="!x.destino">{{ x.acto === 'PEDIR_ACREDITACION' ? 'Ambas partes' : '¿Qué parte?' }}</option>
+      <option value="DEMANDANTE" [selected]="x.destino === 'DEMANDANTE'">Demandante</option>
+      <option value="DEMANDADO" [selected]="x.destino === 'DEMANDADO'">Demandado</option>
+    </select>
+  }
+  @if (mostrarTurno()) {
+    <select aria-label="Turno" [disabled]="bloqueada()" (change)="turno($any($event.target).value)">
+      @for (t of turnos; track t.codigo) {
+        <option [value]="t.codigo" [selected]="t.codigo === (x.turno ?? 'ARGUMENTO')">{{ t.etiqueta }}</option>
+      }
+    </select>
+  }
+  @if (x.acto === 'INFORME_INCIDENTE') {
+    <select aria-label="Tipo de incidencia" [disabled]="bloqueada()" (change)="subtipo($any($event.target).value)">
+      @for (s of catalogo.subtipos(); track s) {
+        <option [value]="s" [selected]="s === x.subtipoIncidencia">{{ s }}</option>
+      }
+    </select>
+  }
+  @if (x.clasificacionManual) {
+    <small title="La clasificaste a mano: ni las reglas ni la IA la cambian">· a mano</small>
+  }
+</header>
+
+@if (!x.enActa) {
+  <p class="lit" [class.dividir]="dividiendo()">
+    @if (x.palabras?.length) {
+      @for (w of x.palabras; track $index) {<span [class.ya]="$index === palabraActiva()" [class.corr]="!!w.correccion" [attr.title]="tituloPalabra(w)" (click)="clicPalabra($index)">{{ w.texto }}</span>{{ ' ' }}}
+    } @else {
+      {{ x.textoLiteral || 'La transcripción literal se eliminó al validar.' }}
+    }
+  </p>
+  @if (correcciones().length) {
+    <ul class="corrs" aria-label="Correcciones automáticas">
+      @for (c of correcciones(); track c.grupo) {
+        <li><span class="mot">{{ c.motivo }}</span> «{{ c.antes || '…' }}» → <b>«{{ c.ahora }}»</b>
+          @if (!bloqueada() && c.deshacible) {
+            <button class="b lig chico" type="button" (click)="deshacer(c.grupo)" title="Vuelve a lo que transcribió el modelo">Deshacer</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <div class="par">
+    <div>
+      <h4>Lo que se dijo</h4>
+      <p class="lit" [class.dividir]="dividiendo()">
+        @if (x.palabras?.length) {
+          @for (w of x.palabras; track $index) {<span [class.ya]="$index === palabraActiva()" [class.corr]="!!w.correccion" [attr.title]="tituloPalabra(w)" (click)="clicPalabra($index)">{{ w.texto }}</span>{{ ' ' }}}
+        } @else {
+          <em>{{ x.textoLiteral || 'La transcripción literal se eliminó al validar.' }}</em>
+        }
+      </p>
+      @if (correcciones().length) {
+        <ul class="corrs" aria-label="Correcciones automáticas">
+          @for (c of correcciones(); track c.grupo) {
+            <li><span class="mot">{{ c.motivo }}</span> «{{ c.antes || '…' }}» → <b>«{{ c.ahora }}»</b>
+              @if (!bloqueada() && c.deshacible) {
+                <button class="b lig chico" type="button" (click)="deshacer(c.grupo)" title="Vuelve a lo que transcribió el modelo">Deshacer</button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <div>
+      <h4>{{ x.tipoRedaccion === 'OFICIAL' ? 'Texto oficial de la resolución' : 'En el acta' }}<small>{{ origen() }}</small></h4>
+      <textarea rows="2" aria-label="Texto para el acta" [disabled]="bloqueada()" [value]="x.textoFinal"
+                [placeholder]="x.tipoRedaccion === 'OFICIAL' ? 'Pega el texto oficial. La IA no redacta resoluciones.' : 'Escribe el resumen o pídeselo a la IA'"
+                (blur)="texto($any($event.target).value)"></textarea>
+      @if (x.citas?.length) {
+        <small>Se apoya en: @for (c of x.citas; track $index) {«{{ c }}» }</small>
+      }
+      @if (!bloqueada()) {
+        <div class="bot">
+          @if (redactable() && x.origenTexto !== 'MANUAL' && !store.literalEliminado()) {
+            <button class="b" type="button" [disabled]="store.iaEnCurso() || store.ocupado()" (click)="store.redactarConIa([x.id])">
+              {{ x.textoActa ? 'Volver a redactar con IA' : 'Redactar con IA' }}
+            </button>
+          }
+          @if (redactable() && !x.textoFinal.trim() && x.textoLiteral) {
+            <button class="b lig" type="button" (click)="partirDelLiteral()">Partir del literal</button>
+          }
+          @if (x.textoFormula && x.textoActa == null && x.tipoRedaccion === 'INFORME') {
+            <button class="b lig" type="button" (click)="cambiar({ textoActa: x.textoFormula })">Usar fórmula</button>
+          }
+          @if (x.textoFormula && x.textoActa != null && x.tipoRedaccion !== 'INFORME' && x.origenTexto !== 'FORMULA') {
+            <button class="b lig" type="button" (click)="cambiar({ textoActa: null })">Volver a la fórmula</button>
+          }
+          @if (redactable() && x.origenTexto === 'MANUAL') {
+            <button class="b lig" type="button" (click)="cambiar({ textoActa: null })">Borrar mi texto</button>
+          }
+          @if (meta()?.requiereConfirmacion) {
+            <label class="si"><input type="checkbox" [checked]="x.confirmada" (change)="cambiar({ confirmada: $any($event.target).checked })"> Confirmo este texto</label>
+          }
+          @if ((x.palabras?.length ?? 0) > 1) {
+            <button class="b lig" type="button" (click)="alternarDivision()">{{ dividiendo() ? 'Cancelar división' : 'Dividir' }}</button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+@if (dividiendo()) {
+  <p class="tip">Elige en «Lo que se dijo» la primera palabra de la segunda parte.</p>
+} @else if (!x.enActa && !bloqueada() && (x.palabras?.length ?? 0) > 1 && x.acto === 'SIN_CLASIFICAR') {
+  <div class="bot"><button class="b lig" type="button" (click)="alternarDivision()">Dividir</button></div>
+}

@@ -1,0 +1,214 @@
+@if (d(); as a) {
+  @if (!nueva()) {
+    <app-cabecera [d]="a">
+      @if (actual.conTranscripcion()) {
+        <a class="b pri" [routerLink]="['/audiencias', a.id, 'revision']">Ir a la revisión</a>
+      }
+    </app-cabecera>
+  }
+}
+
+<div class="dosc">
+  <section>
+    <h2>{{ nueva() ? 'Nueva audiencia' : 'Datos del distribuidor' }}</h2>
+    <p class="ayuda">Vienen de la agenda y se copian solos al acta.</p>
+    @if (d()?.avisos?.length) {
+      <ul class="blo">
+        @for (x of d()!.avisos; track $index) { <li class="tip">{{ x }}</li> }
+      </ul>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="guardar()">
+      <fieldset>
+        <legend>Vista de la causa</legend>
+        <div class="rej">
+          <label>Fecha y hora<input type="datetime-local" formControlName="fechaHora"></label>
+          <label>Orden en la agenda<input type="number" min="1" formControlName="orden"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Expediente</legend>
+        <div class="rej">
+          <label>Número<input formControlName="numeroExpediente" placeholder="00123-2025-0-2101-JR-LA-01"></label>
+          <label>Materia<input formControlName="materia"></label>
+          <label class="ancho">Proceso<input formControlName="proceso" placeholder="Ordinario laboral (NLPT)"></label>
+          <label>Procedencia<input formControlName="procedencia"></label>
+          <label>Resolución apelada<input formControlName="resolucionApelada"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Colegiado y Relatoría</legend>
+        <div class="rej" formArrayName="colegiado">
+          @for (c of colegiado.controls; track $index; let i = $index) {
+            <label [class.ancho]="i === 0">{{ cargosColegiado[i] || 'Integrante' }}<input [formControlName]="i"></label>
+          }
+        </div>
+        <div class="rej" style="margin-top:10px">
+          <label>Relator<input formControlName="relator"></label>
+          <label>Secretario(a)<input formControlName="secretario"></label>
+        </div>
+      </fieldset>
+
+      @for (lado of ['DEMANDANTE', 'DEMANDADO']; track lado) {
+        <fieldset>
+          <legend>{{ lado === 'DEMANDANTE' ? 'Demandante' : 'Demandado' }}</legend>
+          <div [formArrayName]="lado === 'DEMANDANTE' ? 'demandantes' : 'demandados'">
+            @for (p of partes($any(lado)).controls; track p; let i = $index) {
+              <div class="rej fila-lista" [formGroupName]="i">
+                <label class="ancho">Nombre o razón social<input formControlName="nombre"></label>
+                <label>DNI o RUC<input formControlName="documento"></label>
+                <label>Domicilio procesal<input formControlName="domicilioProcesal"></label>
+                @if (partes($any(lado)).length > 1 && form.enabled) {
+                  <div class="ancho"><button class="b lig" type="button" (click)="partes($any(lado)).removeAt(i)">Quitar</button></div>
+                }
+              </div>
+            }
+          </div>
+          @if (form.enabled) {
+            <button class="b lig" type="button" (click)="agregarParte($any(lado))">Agregar {{ lado === 'DEMANDANTE' ? 'demandante' : 'demandado' }}</button>
+          }
+        </fieldset>
+      }
+
+      <fieldset>
+        <legend>Abogados y representantes</legend>
+        <div formArrayName="abogados">
+          @for (ab of abogados.controls; track ab; let i = $index) {
+            <div class="rej tres fila-lista" [formGroupName]="i">
+              <label>Lado
+                <select formControlName="lado"><option value="DEMANDANTE">Demandante</option><option value="DEMANDADO">Demandado</option></select>
+              </label>
+              <label>Tipo
+                <select formControlName="tipo"><option value="ABOGADO">Abogado</option><option value="PROCURADOR">Procurador</option><option value="APODERADO">Apoderado</option></select>
+              </label>
+              <label>Nombre<input formControlName="nombre"></label>
+              <label>Colegiatura<input formControlName="colegiatura"></label>
+              <label>Casilla electrónica<input formControlName="casillaElectronica"></label>
+              <label>Casilla judicial<input formControlName="casillaJudicial"></label>
+              <label title="Lo dice el abogado al acreditarse; va al bloque de la parte en el acta">Teléfono<input formControlName="telefono" inputmode="tel"></label>
+              <label title="En el acta va solo quien asistió. Sin indicar, se deduce de lo que dijo al acreditarse">Asistió
+                <select formControlName="asistio">
+                  <option [ngValue]="null">Sin indicar</option><option [ngValue]="true">Sí</option><option [ngValue]="false">No</option>
+                </select>
+              </label>
+              @if (form.enabled) {
+                <div class="ancho"><button class="b lig" type="button" (click)="abogados.removeAt(i)">Quitar</button></div>
+              }
+            </div>
+          }
+        </div>
+        @if (form.enabled) {
+          <div class="bot">
+            <button class="b lig" type="button" (click)="agregarAbogado('DEMANDANTE')">Agregar abogado del demandante</button>
+            <button class="b lig" type="button" (click)="agregarAbogado('DEMANDADO')">Agregar abogado del demandado</button>
+          </div>
+        }
+      </fieldset>
+
+      @if (form.enabled) {
+        <div class="bot fin">
+          <button class="b pri" type="submit" [disabled]="guardando()">{{ nueva() ? 'Crear audiencia' : 'Guardar cambios' }}</button>
+        </div>
+      }
+    </form>
+  </section>
+
+  <section>
+    @if (!nueva() && d(); as a) {
+      <h2>Datos de la vista</h2>
+      <p class="ayuda">Se guardan al elegirlos. Quién apela viene de la agenda de la intranet si la importaste.</p>
+      @if (a.informeOral !== null) {
+        <p class="ayuda">Informe oral según la intranet: <b>{{ a.informeOral ? 'sí' : 'no' }}</b></p>
+      }
+      <fieldset [disabled]="a.estado === 'VALIDADA'">
+        <legend>Conducción y apelación</legend>
+        <div class="rej">
+          <label>Se apela
+            <select [value]="a.tipoResolucion ?? ''" (change)="tipoResolucion($any($event.target).value)">
+              <option value="">Elegir</option><option value="SENTENCIA">Sentencia</option><option value="AUTO">Auto</option>
+            </select>
+          </label>
+          <label>Apela
+            <select [value]="a.apelante ?? ''" (change)="apelante($any($event.target).value)">
+              <option value="">Elegir</option><option value="DEMANDANTE">Demandante</option>
+              <option value="DEMANDADO">Demandado</option><option value="AMBOS">Ambas partes</option>
+            </select>
+          </label>
+          <label class="ancho">Director de debates
+            <select (change)="fijarDirector($any($event.target).value)" [disabled]="!a.colegiado.length">
+              @if (a.colegiado.length) {
+                <option value="" [selected]="director() < 0">Sin marcar (se asume {{ directorSupuesto() }})</option>
+                @for (m of a.colegiado; track $index; let i = $index) { <option [value]="'' + i" [selected]="director() === i">{{ m.nombre }}</option> }
+              } @else {
+                <option value="">Completa primero el colegiado</option>
+              }
+            </select>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset [disabled]="a.estado === 'VALIDADA'">
+        <legend>Asistencia</legend>
+        <p class="ayuda">Sin marcar: se completa sola con las voces que intervienen.</p>
+        <div class="rej" style="margin-top:8px">
+          @for (x of asistencia; track x.clave) {
+            <label>{{ x.etiqueta }}
+              <select [value]="valorAsistencia(x.clave)" (change)="fijarAsistencia(x.clave, $any($event.target).value)">
+                <option value="">Sin marcar</option><option value="true">Asistió</option><option value="false">No asistió</option>
+              </select>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <h2>Grabación y transcripción</h2>
+      <ol class="pasosl">
+        <li>
+          <b>Sube el video de la audiencia</b>
+          <p>El servidor lo convierte a audio y verifica que dure lo mismo que el original.</p>
+          <label class="b arch" [class.pri]="!a.grabacion">
+            {{ a.grabacion ? 'Subir otro video' : 'Elegir video' }}
+            <input type="file" accept="video/*,audio/*,.mkv,.mp4,.webm,.mov,.m4a,.mp3,.wav,.ogg,.opus,.flac"
+                   [disabled]="!puedeSubir()" (change)="subir($event)">
+          </label>
+          @if (progreso() != null) {
+            <div class="progreso" role="progressbar" [attr.aria-valuenow]="progreso()"><i [style.width.%]="progreso()"></i></div>
+            <small>Subiendo… {{ progreso() }} %</small>
+          } @else if (a.grabacion; as g) {
+            <p style="margin-top:8px">
+              <span [class.ok]="g.estado === 'ALMACENADA'" [class.mal]="g.estado === 'ERROR'">{{ estadoGrabacion[g.estado] }}</span>
+              · {{ g.nombreOriginal }} · {{ tamano(g.tamanoBytes) }}@if (g.duracionAudioSeg) { · {{ tc(g.duracionAudioSeg) }} }
+            </p>
+            @if (g.error) { <p class="mal">{{ g.error }}</p> }
+          }
+        </li>
+        <li>
+          <b>Transcripción en el PC con GPU</b>
+          <p>Se encola sola cuando el audio queda listo.</p>
+          @if (a.trabajo; as t) {
+            <p>{{ tipoTrabajo[t.tipo] }}: <b>{{ estadoTrabajo[t.estado] }}</b>@if (t.paso && t.estado === 'EN_PROCESO') { · {{ paso[t.paso] }} }@if (t.intentos > 1) { · intento {{ t.intentos }} }</p>
+            @if (t.estado === 'EN_PROCESO') {
+              <div class="progreso" role="progressbar" [attr.aria-valuenow]="t.avance"><i [style.width.%]="t.avance"></i></div>
+            }
+            @if (t.error) { <p class="mal">{{ t.error }}</p> }
+          } @else {
+            <p class="ayuda">Aún no hay trabajos.</p>
+          }
+        </li>
+        <li>
+          <b>Revisa la transcripción</b>
+          @if (actual.conTranscripcion()) {
+            <p>{{ tc(a.duracionTranscripcionSeg) }} transcritos@if (a.porVecinoPct != null) { · {{ a.porVecinoPct }} % de palabras con voz dudosa }.</p>
+            <a class="b pri" [routerLink]="['/audiencias', a.id, 'revision']">Ir a la revisión</a>
+          } @else {
+            <p>Cuando termine, confirma quién es cada voz y revisa lo que va al acta.</p>
+          }
+        </li>
+      </ol>
+    } @else {
+      <h2>Grabación y transcripción</h2>
+      <p class="ayuda">Crea primero la audiencia; después podrás subir el video y marcar los datos de la vista.</p>
+    }
+  </section>
+</div>

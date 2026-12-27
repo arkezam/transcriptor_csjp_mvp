@@ -1,0 +1,145 @@
+@if (actual.detalle(); as d) {
+  <app-cabecera [d]="d">
+    <a class="b pri" [routerLink]="['/audiencias', d.id, 'acta']">Ver el acta</a>
+  </app-cabecera>
+}
+
+@if (cargando()) {
+  <div class="vacio"><p>Cargando la transcripción…</p></div>
+} @else if (!store.intervenciones().length) {
+  <div class="vacio">
+    <h2>Aún no hay transcripción</h2>
+    <p>Sube el video en <a [routerLink]="['/audiencias', id(), 'expediente']">Expediente</a> y espera a que el PC con GPU lo transcriba.</p>
+  </div>
+} @else {
+  <div class="tresc">
+    <aside>
+      <h2>Voces</h2>
+      <ul>
+        @for (v of store.voces(); track v.id) {
+          <li class="voz" [id]="'voz-' + v.id" [class.foco]="store.focoVoz() === v.id">
+            <div>
+              <b class="mono">{{ v.etiqueta }}</b>
+              <small>{{ v.intervenciones }} turnos@if (v.segundosHabla) { · {{ tc(v.segundosHabla) }} }</small>
+            </div>
+            <select [attr.aria-label]="'Quién es ' + v.etiqueta" [disabled]="store.validada()" (change)="elegirVoz(v, $any($event.target).value)">
+              <option value="" [selected]="!valorVoz(v)">¿Quién habla?</option>
+              @for (o of store.opciones(); track o.valor) {
+                <option [value]="o.valor" [selected]="o.valor === valorVoz(v)">{{ o.etiqueta }}</option>
+              }
+            </select>
+            @if (v.motivoSugerencia && !v.confirmada) {
+              <small>Sugerido: {{ v.motivoSugerencia }}</small>
+            }
+            <div class="bot">
+              <button class="b" type="button" [disabled]="!rep.fuente()" (click)="escuchar(v)">Escuchar</button>
+              @if (!store.validada()) {
+                @if (v.confirmada && !cambiada(v)) {
+                  <span class="ok">Confirmada</span>
+                } @else {
+                  <button class="b pri" type="button" [disabled]="!valorVoz(v) || store.ocupado()" (click)="confirmarVoz(v)">
+                    {{ v.confirmada ? 'Confirmar cambio' : 'Confirmar' }}
+                  </button>
+                }
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      <h2>Secciones</h2>
+      <ul class="secs">
+        @for (s of secciones(); track s.codigo) {
+          <li><button type="button" [disabled]="!s.primera" (click)="enfocar(s.primera!)">{{ s.etiqueta }}<span class="cnt">{{ s.cuenta }}</span></button></li>
+        }
+      </ul>
+    </aside>
+
+    <section class="centro">
+      <div class="herr">
+        <label class="sr" for="q">Buscar en la transcripción</label>
+        <input id="q" type="search" placeholder="¿En qué minuto se dijo…?" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)">
+        <div class="seg" role="group" aria-label="Mostrar">
+          @for (f of filtros; track f.clave) {
+            <button type="button" [attr.aria-pressed]="filtro() === f.clave" (click)="filtro.set(f.clave)">{{ f.titulo }}</button>
+          }
+        </div>
+        @if (!store.validada()) {
+          @if (store.literalEliminado()) {
+            <span class="ayuda">La transcripción literal se borró al validar: solo se corrige el texto del acta.</span>
+          } @else {
+            @if (!store.datos()?.vocesConfirmadas) {
+              <span class="ayuda">Confirma todas las voces para clasificar los actos.</span>
+            } @else {
+              <button class="b" type="button" [disabled]="store.iaEnCurso() || store.ocupado()" (click)="store.analizarConIa()">Analizar con IA</button>
+              @if (porRedactar()) {
+                <button class="b" type="button" [disabled]="store.iaEnCurso() || store.ocupado()" (click)="store.redactarConIa()">Redactar {{ porRedactar() }} con IA</button>
+              }
+              <button class="b lig" type="button" [disabled]="store.ocupado()" (click)="volverAClasificar()">Volver a clasificar</button>
+            }
+            <button class="b lig" type="button" [disabled]="store.ocupado()" (click)="store.corregirTranscripcion()"
+                    title="Aplica de nuevo los nombres de la audiencia y el glosario. Lo que deshiciste no cambia.">Volver a corregir</button>
+            <button class="b lig" type="button" (mousedown)="capturarSeleccion()" (click)="abrirGlosario()"
+                    title="Selecciona en «Lo que se dijo» lo mal transcrito y agrega cómo debe decir">Agregar al glosario</button>
+          }
+          @if (estadoIa()) { <span class="estado-ia">{{ estadoIa() }}</span> }
+        }
+      </div>
+      <div class="lista">
+        @for (f of filas(); track f.clave) {
+          @if (f.i; as i) {
+            <app-intervencion [i]="i" />
+          } @else {
+            <h3 class="secc">{{ f.titulo }}</h3>
+          }
+        } @empty {
+          <div class="vacio"><p>Nada coincide con esta búsqueda o filtro.</p></div>
+        }
+      </div>
+    </section>
+
+    <aside class="der2">
+      <app-alertas [alertas]="store.alertas()" [validada]="store.validada()" (ir)="irAlerta($event)" (revisada)="store.alternarRevisada($event)" />
+    </aside>
+  </div>
+
+  <div class="repro">
+    <button class="play" type="button" [attr.aria-label]="rep.sonando() ? 'Pausar' : 'Reproducir'" (click)="rep.alternar()">{{ rep.sonando() ? '❚❚' : '▶' }}</button>
+    <button class="b" type="button" (click)="rep.mover(-15)">−15 s</button>
+    <button class="b" type="button" (click)="rep.mover(15)">+15 s</button>
+    <span class="mono">{{ rep.reloj() }}</span>
+    <div class="pista" role="slider" aria-label="Posición" [attr.aria-valuenow]="segundo()" (click)="saltar($event)">
+      @for (s of segmentos(); track $index) {
+        <i [class.x]="s.fuera" [style.left.%]="s.left" [style.width.%]="s.width"></i>
+      }
+      <b class="cabezal" [style.left.%]="cabezal()"></b>
+    </div>
+    <select aria-label="Velocidad" (change)="rep.fijarVelocidad(+$any($event.target).value)">
+      @for (v of velocidades; track v) {
+        <option [value]="v" [selected]="v === rep.velocidad()">{{ v }}×</option>
+      }
+    </select>
+    <label class="si"><input type="checkbox" [checked]="rep.limpia()" [disabled]="!rep.fuente()" (change)="rep.escuchaLimpia($any($event.target).checked)"> Escucha limpia</label>
+    <label class="si"><input type="checkbox" [checked]="rep.seguir()" (change)="rep.seguir.set($any($event.target).checked)"> Seguir</label>
+    @if (!rep.fuente()) {
+      <span class="sinaud">Sin audio: la grabación aún no está lista.</span>
+    } @else if (rep.error()) {
+      <span class="sinaud">{{ rep.error() }}</span>
+    }
+  </div>
+}
+
+<dialog #dlgGlosario class="glos" aria-labelledby="glos-titulo">
+  <form method="dialog" (submit)="$event.preventDefault(); guardarGlosario()">
+    <h2 id="glos-titulo">Agregar al glosario</h2>
+    <p class="tip">Se corrige en esta audiencia y en las próximas transcripciones. Los nombres de jueces, partes y abogados no hace falta agregarlos: se toman de la audiencia.</p>
+    <label for="gl-variante">Se transcribe como <small>(opcional)</small></label>
+    <input id="gl-variante" maxlength="200" placeholder="de Mandada" [value]="glVariante()" (input)="glVariante.set($any($event.target).value)">
+    <label for="gl-correcto">Debe decir</label>
+    <input id="gl-correcto" maxlength="200" placeholder="demandada" required [value]="glCorrecto()" (input)="glCorrecto.set($any($event.target).value)">
+    <p class="tip">Sin «se transcribe como», el término se busca por parecido, como los nombres.</p>
+    <div class="bot">
+      <button class="b lig" type="button" (click)="dlgGlosario.close()">Cancelar</button>
+      <button class="b" type="submit" [disabled]="!glCorrecto().trim() || glGuardando()">{{ glGuardando() ? 'Guardando…' : 'Guardar y corregir' }}</button>
+    </div>
+  </form>
+</dialog>

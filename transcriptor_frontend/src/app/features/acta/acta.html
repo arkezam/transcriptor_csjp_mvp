@@ -1,0 +1,206 @@
+@if (d(); as a) {
+  <app-cabecera [d]="a">
+    <button class="b" type="button" [disabled]="ocupado() || !doc()" (click)="descargar('docx')">Descargar Word</button>
+    <button class="b" type="button" [disabled]="ocupado() || !doc()" (click)="descargar('pdf')">PDF</button>
+    @if (validada()) {
+      <button class="b" type="button" [disabled]="ocupado()" (click)="abrirReabrir()">Reabrir</button>
+    } @else {
+      <button class="b" type="button" [disabled]="ocupado() || !doc()" (click)="abrirVersion()">Guardar versión</button>
+      <button class="b pri" type="button" [disabled]="ocupado() || impedimento() !== null" [attr.title]="impedimento()"
+              (click)="abrirValidar()">Validar acta</button>
+    }
+  </app-cabecera>
+
+  <div class="actac">
+    <div class="hojas">
+      @if (cargando() && !doc()) {
+        <div class="vacio"><p>Cargando…</p></div>
+      } @else if (doc(); as e) {
+        <article class="hoja" [class.orig]="verOrigen()">
+          @if (e.borrador) {
+            <div class="borr">Borrador generado con asistencia de IA. Requiere validación de Relatoría.</div>
+          }
+          <div class="enc">
+            <span class="corte">{{ e.corte }}</span>
+            <span class="der">
+              <b>{{ e.sala }} de {{ e.sede }}</b>
+              <span>EXP: {{ e.expediente }}</span>
+              <span>PROCEDE: {{ procedencia(e) }}</span>
+            </span>
+          </div>
+          <h1>@for (t of e.titulo; track $index) {{{ t }}<br>}</h1>
+          <div class="dat">
+            @for (f of e.tabla; track f.etiqueta) {
+              <div><span class="et">{{ f.etiqueta }}</span><span>: @if (f.valor) {<span class="o-a">{{ f.valor }}</span>} @else {<span class="falta">________</span>}</span></div>
+            }
+          </div>
+
+          <p class="rel">@for (t of e.apertura; track $index) {<ng-container *ngTemplateOutlet="trozo; context: { $implicit: t }" />}</p>
+          <ul class="jueces">
+            @for (j of e.jueces; track $index) {
+              <li>@for (t of j; track $index) {<ng-container *ngTemplateOutlet="trozo; context: { $implicit: t }" />}</li>
+            }
+          </ul>
+          @for (p of e.parrafos; track $index) {
+            <p class="rel">@for (t of p; track $index) {<ng-container *ngTemplateOutlet="trozo; context: { $implicit: t }" />}</p>
+          }
+
+          @for (s of e.secciones; track $index) {
+            <h2 class="sec">{{ s.titulo }}</h2>
+            @for (f of s.filas; track $index) {
+              @if (f.parte) {
+                <div class="parte">
+                  <b>{{ f.parte }}</b>
+                  @for (x of f.datos; track $index) {
+                    <div><span class="et">{{ x.etiqueta }}</span><span>: @if (x.valor) {<span class="o-a">{{ x.valor }}</span>} @else {<span class="falta">________</span>}</span></div>
+                  }
+                </div>
+              } @else {
+                <div class="ent" [class.cl]="!validada()" (click)="irA(f.intervencionId)" [attr.title]="validada() ? null : 'Ir a la revisión'">
+                  <span class="num">{{ f.tiempo }}</span>
+                  <div>
+                    @for (p of f.parrafos; track $index; let primero = $first) {
+                      <p class="rel">@if (primero) {<b>{{ f.quien }}:</b> }{{ p }}@if (primero) {<span class="tag-or">{{ etiquetaOrigen(f.origen) }}</span>}</p>
+                    } @empty {
+                      <p class="rel"><b>{{ f.quien }}:</b> <span class="falta">[PENDIENTE DE REDACTAR]</span><span class="tag-or">Falta</span></p>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          }
+
+          <p class="rel">@for (t of e.cierre; track $index) {<ng-container *ngTemplateOutlet="trozo; context: { $implicit: t }" />}</p>
+          @if (e.notaPie) {
+            <p class="nota"><sup>1</sup> <span class="o-m">{{ e.notaPie }}</span></p>
+          }
+        </article>
+      }
+    </div>
+
+    <aside>
+      @if (acta(); as x) {
+        @if (x.validada) {
+          <div class="validada">
+            <b>Acta validada</b>
+            <span>por {{ x.validadaPor }} el {{ fechaCorta(x.validadaEn) }}, {{ hora(x.validadaEn) }}</span>
+            @if (x.literalEliminadoEn) {
+              <span class="ayuda">Se borró la transcripción literal. El audio se conserva.</span>
+            }
+          </div>
+        }
+
+        <label class="si"><input type="checkbox" [checked]="verOrigen()" (change)="verOrigen.set($any($event.target).checked)"> Ver el origen de cada dato</label>
+        @if (verOrigen()) {
+          <p class="ley"><span class="o-f">Fijo</span><span class="o-a">Distribuidor</span><span class="o-m">Manual</span></p>
+        }
+
+        <h2 class="blo">Datos manuales</h2>
+        <div class="rej" style="margin-top:8px">
+          <label>Hora de inicio
+            <input id="campo-horaInicio" type="time" [value]="hhmm(a.horaInicio)" [disabled]="validada()"
+                   (change)="guardarManuales({ horaInicio: $any($event.target).value })">
+          </label>
+          <label>Hora de cierre
+            <input id="campo-horaFin" type="time" [value]="hhmm(a.horaFin)" [disabled]="validada()"
+                   (change)="guardarManuales({ horaFin: $any($event.target).value })">
+          </label>
+        </div>
+        @if (!validada() && a.horaInicio && (a.grabacion?.duracionAudioSeg || a.duracionTranscripcionSeg)) {
+          <button class="b lig" type="button" (click)="calcularCierre()">Calcular el cierre con la duración</button>
+        }
+        <p class="ayuda blo" style="margin-bottom:4px">Notificación por estrado (parte que no autorizó casilla electrónica)</p>
+        <div class="rej">
+          <label>Fecha
+            <input id="campo-fechaEstrado" type="date" [value]="a.fechaEstrado ?? ''" [disabled]="validada()"
+                   (change)="guardarManuales({ fechaEstrado: $any($event.target).value })">
+          </label>
+          <label>Hora
+            <input id="campo-horaEstrado" type="time" [value]="hhmm(a.horaEstrado)" [disabled]="validada()"
+                   (change)="guardarManuales({ horaEstrado: $any($event.target).value })">
+          </label>
+        </div>
+        <label class="blo">Nota al pie (licencias, integración del colegiado)
+          <textarea id="campo-notaPie" rows="3" [value]="a.notaPie ?? ''" [disabled]="validada()"
+                    (change)="guardarManuales({ notaPie: $any($event.target).value })"></textarea>
+        </label>
+
+        @if (!x.validada) {
+          <div style="margin-top:18px">
+            <app-alertas [alertas]="alertas()" [validada]="false" (ir)="irAlerta($event)" (revisada)="alternarRevisada($event)" />
+          </div>
+        }
+
+        <h2 class="blo">Versiones</h2>
+        @if (x.versiones.length) {
+          <ul class="versiones">
+            @for (v of x.versiones; track v.id) {
+              <li>
+                <div><b>v{{ v.numero }}</b> <span class="est" [class.verde]="v.estado === 'VALIDADA'" [class.gris]="v.estado === 'BORRADOR'">{{ v.estado === 'VALIDADA' ? 'Validada' : 'Borrador' }}</span></div>
+                <div class="ayuda">{{ v.autor }} · {{ fechaCorta(v.creadaEn) }}, {{ hora(v.creadaEn) }}</div>
+                @if (v.comentario) { <div>{{ v.comentario }}</div> }
+                @if (v.sha256Documento) { <div class="mono ayuda" [attr.title]="'SHA-256 ' + v.sha256Documento">SHA-256 {{ corta(v.sha256Documento) }}…</div> }
+                <div class="bot">
+                  <button class="b lig" type="button" [disabled]="ocupado()" (click)="descargar('docx', v.numero)">Word</button>
+                  <button class="b lig" type="button" [disabled]="ocupado()" (click)="descargar('pdf', v.numero)">PDF</button>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="ayuda">Aún no hay versiones guardadas. Al validar se guarda una con su Word.</p>
+        }
+      }
+      <p class="blo"><a class="b lig" [routerLink]="['/audiencias', a.id, 'revision']">Volver a la revisión</a></p>
+    </aside>
+  </div>
+
+  <dialog #dlgValidar>
+    <form method="dialog" (submit)="validar(comVal.value)">
+      <h2>Validar el acta</h2>
+      <p class="ayuda">Se guarda como versión validada, con su Word y su huella. Después solo se puede cambiar reabriéndola.</p>
+      <label class="si"><input type="checkbox" [checked]="contrastada()" (change)="contrastada.set($any($event.target).checked)"> Contrasté el acta con la grabación</label>
+      <label class="blo">Comentario (opcional)<textarea #comVal rows="2" maxlength="500"></textarea></label>
+      @if (acta()?.borraLiteralAlValidar) {
+        <p class="aviso-borrado">Se borrará la transcripción literal y las intervenciones que no van al acta (RA 000022-2025-CE-PJ). No se puede recuperar. El audio se conserva.</p>
+      }
+      <div class="bot fin">
+        <button class="b" type="button" (click)="dlgValidar.close()">Cancelar</button>
+        <button class="b pri" type="submit" [disabled]="!contrastada()">Validar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog #dlgReabrir>
+    <form method="dialog" (submit)="reabrir(motivo.value)">
+      <h2>Reabrir el acta</h2>
+      <p class="ayuda">Vuelve a ser un borrador y habrá que validarla de nuevo. La versión validada queda en el historial.</p>
+      <label class="blo">Motivo<textarea #motivo rows="2" maxlength="500" required></textarea></label>
+      <div class="bot fin">
+        <button class="b" type="button" (click)="dlgReabrir.close()">Cancelar</button>
+        <button class="b pri" type="submit">Reabrir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog #dlgVersion>
+    <form method="dialog" (submit)="guardarVersion(comVer.value)">
+      <h2>Guardar versión</h2>
+      <p class="ayuda">Guarda el borrador tal como está ahora, para compararlo o descargarlo después.</p>
+      <label class="blo">Comentario (opcional)<textarea #comVer rows="2" maxlength="500"></textarea></label>
+      <div class="bot fin">
+        <button class="b" type="button" (click)="dlgVersion.close()">Cancelar</button>
+        <button class="b pri" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+} @else {
+  <div class="vacio"><p>Cargando…</p></div>
+}
+
+<ng-template #trozo let-t>
+  @if (t.origen === 'NOTA') {<sup class="o-m">{{ t.texto }}</sup>}
+  @else if (t.texto === null) {<span class="falta">________</span>}
+  @else if (t.negrita) {<b [class]="claseOrigen(t)">{{ t.texto }}</b>}
+  @else {<span [class]="claseOrigen(t)">{{ t.texto }}</span>}
+</ng-template>

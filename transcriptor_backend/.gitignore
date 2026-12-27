@@ -31,3 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Datos locales ###
+.env
+datos-trabajo/
+almacen/
+*.log

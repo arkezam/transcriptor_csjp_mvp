@@ -1,0 +1,31 @@
+package pe.gob.pj.csjpuno.sira.dominio.enums;
+
+/** Catálogo de actos que el sistema detecta en la audiencia. */
+public enum TipoActo {
+    PEDIR_ACREDITACION,
+    ACREDITACION,
+    PEDIR_NOTIFICACION,
+    INFORME_NOTIFICACION,
+    PEDIR_INCIDENTES,
+    INFORME_INCIDENTE,
+    RESOLUCION,
+    CONCEDER_PALABRA,
+    TRASLADO,
+    ARGUMENTO,
+    REPLICA,
+    DUPLICA,
+    PREGUNTAR_MAGISTRADOS,
+    RESPUESTA_JUEZ,
+    PREGUNTA_JUEZ,
+    RESPUESTA,
+    PEDIR_APELACION,
+    INFORME_APELACION,
+    DIFERIR_FALLO,
+    AUTORIZA_CASILLA,
+    DISPOSICION,
+    INSTALACION,
+    CIERRE,
+    OMITIR,
+    NO_TRANSCRIBIBLE,
+    SIN_CLASIFICAR
+}

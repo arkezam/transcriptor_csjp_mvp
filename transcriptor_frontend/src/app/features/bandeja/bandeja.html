@@ -1,0 +1,139 @@
+<div class="barra">
+  <div class="cifra"><strong>{{ cifras().revisar }}</strong> por revisar</div>
+  <div class="cifra"><strong>{{ cifras().identificar }}</strong> por identificar voces</div>
+  <div class="cifra"><strong>{{ cifras().proceso }}</strong> en proceso</div>
+  <div class="cifra"><strong>{{ cifras().validadas }}</strong> validadas</div>
+  <span class="esp"></span>
+  <button class="b" type="button" (click)="abrirImportar()">Importar agenda</button>
+  <a class="b pri" routerLink="/audiencias/nueva">Nueva audiencia</a>
+</div>
+
+<div class="filtros">
+  <label>Buscar
+    <input type="search" placeholder="Expediente, parte, materia" [value]="texto()"
+           (input)="filtrar(() => texto.set($any($event.target).value))">
+  </label>
+  <label>Estado
+    <select (change)="filtrar(() => estado.set($any($event.target).value))">
+      <option value="" [selected]="!estado()">Todos</option>
+      @for (e of catalogo.catalogo()?.estadosAudiencia ?? []; track e.codigo) {
+        <option [value]="e.codigo" [selected]="e.codigo === estado()">{{ e.etiqueta }}</option>
+      }
+    </select>
+  </label>
+  <label>Desde<input type="date" [value]="desde()" (change)="filtrar(() => desde.set($any($event.target).value))"></label>
+  <label>Hasta<input type="date" [value]="hasta()" (change)="filtrar(() => hasta.set($any($event.target).value))"></label>
+</div>
+
+<div class="tabla">
+  @if (resultado(); as r) {
+    @if (r.contenido.length) {
+      <table>
+        <thead>
+          <tr><th>Expediente</th><th>Partes</th><th>Materia</th><th>Fecha y hora</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (f of r.contenido; track f.id) {
+            @let a = accion(f);
+            <tr>
+              <td><b class="mono">{{ f.numeroExpediente }}</b></td>
+              <td>{{ f.demandantes || '—' }}<br><small>contra {{ f.demandados || '—' }}</small></td>
+              <td>{{ f.materia || '—' }}</td>
+              <td class="num">{{ fechaCorta(f.fechaHora) }}<br><small>{{ hora(f.fechaHora) }}@if (f.orden) { · n.º {{ f.orden }} }</small></td>
+              <td><app-estado [estado]="f.estado" [etiqueta]="f.estadoEtiqueta" /></td>
+              <td class="r"><a class="b" [class.pri]="a.pri" [routerLink]="a.ruta">{{ a.texto }}</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <div class="vacio">
+        <h2>{{ texto() || estado() || desde() || hasta() ? 'Ninguna audiencia coincide con el filtro' : 'Aún no hay audiencias' }}</h2>
+        <p>Crea una audiencia con los datos del distribuidor.</p>
+      </div>
+    }
+  } @else {
+    <div class="vacio"><p>Cargando…</p></div>
+  }
+</div>
+
+@if (resultado(); as r) {
+  @if (r.totalPaginas > 1) {
+    <div class="paginas">
+      <span>Página {{ r.pagina + 1 }} de {{ r.totalPaginas }} · {{ r.totalElementos }} audiencias</span>
+      <button class="b" type="button" [disabled]="r.pagina === 0" (click)="pagina.set(r.pagina - 1)">Anterior</button>
+      <button class="b" type="button" [disabled]="r.pagina + 1 >= r.totalPaginas" (click)="pagina.set(r.pagina + 1)">Siguiente</button>
+    </div>
+  }
+}
+
+<dialog #dlgImportar class="ancha">
+  <h2>Importar la agenda de la intranet</h2>
+  <p class="ayuda">Sube los PDF que emite la intranet para el día: programación de vistas, agenda, cuadro de vistas o relación
+    de audiencias. Con uno basta; con varios se llenan más datos (la agenda trae quién apela y a todos los abogados).
+    Antes de guardar verás qué se hará con cada causa.</p>
+  <div class="bot" style="margin:10px 0">
+    <label class="b" [class.desact]="ocupado()">
+      <input type="file" accept="application/pdf,.pdf" multiple hidden (change)="elegir($event)"> Elegir PDF…
+    </label>
+    @if (archivos().length) {
+      <span class="ayuda">{{ archivos().length }} {{ archivos().length === 1 ? 'archivo' : 'archivos' }}</span>
+    }
+  </div>
+
+  @if (ocupado()) {
+    <p class="ayuda">Leyendo los PDF…</p>
+  }
+  @if (importacion(); as r) {
+    <ul class="leidos">
+      @for (f of r.archivos; track $index) {
+        <li [class.mal]="f.error">
+          <b>{{ f.nombre }}</b>:
+          @if (f.tipo) { {{ f.tipo }}, {{ f.causas }} {{ f.causas === 1 ? 'causa' : 'causas' }} }
+          @if (f.error) { <span>{{ f.error }}</span> }
+        </li>
+      }
+    </ul>
+    @for (x of r.avisos; track $index) {
+      <p class="aviso-borrado">{{ x }}</p>
+    }
+    <p class="resumen-imp">
+      <b>{{ r.creadas }}</b> {{ r.simulada ? 'se crearán' : 'creadas' }} ·
+      <b>{{ r.actualizadas }}</b> {{ r.simulada ? 'se completarán' : 'completadas' }} ·
+      <b>{{ r.sinCambios }}</b> sin cambios
+      @if (r.omitidas) { · <b>{{ r.omitidas }}</b> omitidas (acta validada) }
+      <span class="ayuda"> · {{ r.sala }}</span>
+    </p>
+    <div class="tabla-imp">
+      <table class="tabla">
+        <thead><tr><th>N°</th><th>Fecha y hora</th><th>Expediente</th><th>Qué se hace</th><th>Detalle</th></tr></thead>
+        <tbody>
+          @for (c of r.causas; track $index) {
+            <tr>
+              <td class="num">{{ c.orden }}</td>
+              <td class="mono">{{ fechaCorta(c.fechaHora) }} {{ hora(c.fechaHora) }}</td>
+              <td class="mono">
+                @if (c.audienciaId && !r.simulada) {
+                  <a [routerLink]="['/audiencias', c.audienciaId, 'expediente']" (click)="dlgImportar.close()">{{ c.expediente }}</a>
+                } @else { {{ c.expediente }} }
+              </td>
+              <td><span class="est" [class.verde]="c.accion === 'CREADA'" [class.gris]="c.accion === 'SIN_CAMBIOS' || c.accion === 'OMITIDA'">{{ etiquetaAccion(c.accion, r.simulada) }}</span></td>
+              <td>
+                @if (c.accion === 'ACTUALIZADA') { <div>Se completa: {{ c.cambios.join(', ') }}</div> }
+                @for (x of c.avisos; track $index) { <div class="ayuda">{{ x }}</div> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <div class="bot fin">
+    <button class="b" type="button" (click)="dlgImportar.close()">{{ importacion() && !importacion()!.simulada ? 'Listo' : 'Cancelar' }}</button>
+    @if (!importacion() || importacion()!.simulada) {
+      <button class="b pri" type="button" [disabled]="ocupado() || !importacion() || (importacion()!.creadas + importacion()!.actualizadas) === 0"
+              (click)="importar()">Importar</button>
+    }
+  </div>
+</dialog>

@@ -1,0 +1,72 @@
+spring:
+  application:
+    name: sira-backend
+  # Lee el archivo .env de la carpeta desde donde se ejecuta la aplicación.
+  # Las variables de entorno del sistema tienen prioridad sobre el .env.
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:sira}?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC
+    username: ${DB_USUARIO:sira}
+    password: ${DB_CLAVE:}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      # update solo para desarrollo. Al estabilizar el modelo: migraciones con Flyway y validate.
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  servlet:
+    multipart:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+    async:
+      # Descarga de audios largos por streaming
+      request-timeout: 30m
+
+server:
+  port: ${PUERTO:8080}
+  tomcat:
+    max-swallow-size: -1
+    connection-timeout: 5m
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  trabajo-dir: ${TRABAJO_DIR:./datos-trabajo}
+  subida:
+    tamano-maximo: ${SUBIDA_TAMANO_MAXIMO:4GB}
+    extensiones: mp4,webm,mkv,mov,m4a,mp3,wav,ogg,opus,flac
+  ffmpeg:
+    ffmpeg: ${FFMPEG:ffmpeg}
+    ffprobe: ${FFPROBE:ffprobe}
+    tiempo-maximo: ${FFMPEG_TIEMPO_MAXIMO:3h}
+  audio:
+    formato: ${AUDIO_FORMATO:flac}
+    tolerancia-duracion-seg: 2.0
+  video:
+    conservar: ${CONSERVAR_VIDEO:false}
+  almacen:
+    tipo: ${ALMACEN_TIPO:local}
+    raiz: ${ALMACEN_RAIZ:./almacen}
+    host: ${ALMACEN_HOST:}
+    puerto: ${ALMACEN_PUERTO:22}
+    usuario: ${ALMACEN_USUARIO:}
+    clave: ${ALMACEN_CLAVE:}
+    llave-privada: ${ALMACEN_LLAVE_PRIVADA:}
+    llave-clave: ${ALMACEN_LLAVE_CLAVE:}
+    known-hosts: ${ALMACEN_KNOWN_HOSTS:}
+  procesador:
+    intervalo-ms: 5000
+    max-intentos: 3
+  cors-origenes: ${CORS_ORIGENES:http://localhost:4200}

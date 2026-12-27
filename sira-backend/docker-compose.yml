@@ -1,0 +1,19 @@
+# Solo para desarrollo: MySQL y un servidor SFTP de prueba.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: sira
+      MYSQL_USER: sira
+      MYSQL_PASSWORD: cambiar
+      MYSQL_ROOT_PASSWORD: cambiar-root
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports: ["3306:3306"]
+    volumes: [mysql:/var/lib/mysql]
+  sftp:
+    image: atmoz/sftp
+    # usuario:clave:uid::carpeta  -> ALMACEN_RAIZ=audios, ALMACEN_PUERTO=2222
+    command: sira:cambiar:1001::audios
+    ports: ["2222:22"]
+volumes:
+  mysql:
