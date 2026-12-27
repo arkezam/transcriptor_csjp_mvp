@@ -88,6 +88,12 @@ El primer PDF después de arrancar el backend tarda de 20 a 30 segundos, porque 
 
 4. Abrir el contrato de la API en <http://localhost:8080/swagger-ui.html>.
 
+## Producción en un solo PC
+
+En el piloto, el portal, MySQL y el worker corren en el PC Ryzen: los pasos están en [DESPLIEGUE_PC_RYZEN.md](../DESPLIEGUE_PC_RYZEN.md), y `deploy/instalar-portal.sh` compila e instala el servicio. Dos valores del `.env` cambian respecto al desarrollo:
+- `FRONT_DIR`: carpeta del portal compilado (`ng build`). El backend lo sirve en el mismo puerto que la API, sin `ng serve` ni CORS. Las rutas de Angular (`/bandeja`, `/audiencias/7/revision`) reciben `index.html`; un archivo que no existe da 404.
+- `WORKER_SOLO_LOCAL=true` (por defecto): `/api/worker/**` solo responde a llamadas del mismo equipo, y otro PC de la red recibe 403. Va en `false` solo si el worker está en otro PC y llega por WireGuard.
+
 ## Estructura
 
 ```
@@ -248,7 +254,7 @@ Reglas:
 
 ## API del worker
 
-El PC con GPU se identifica con `X-Worker`. Mientras no haya seguridad, `/api/worker/**` solo debe ser alcanzable por el túnel WireGuard.
+El PC con GPU se identifica con `X-Worker`. Mientras no haya seguridad, `/api/worker/**` solo atiende llamadas del mismo equipo (`WORKER_SOLO_LOCAL`); si el worker está en otro PC, solo debe ser alcanzable por el túnel WireGuard.
 
 El worker que consume esta API está en `transcriptor_prototipo/worker/` (Python, servicio de systemd en el PC). Su README explica la instalación, los reintentos y cómo trabaja el LLM.
 

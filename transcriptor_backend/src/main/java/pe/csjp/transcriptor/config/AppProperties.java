@@ -25,7 +25,8 @@ public record AppProperties(
         @DefaultValue SalaPorDefecto salaPorDefecto,
         @DefaultValue Ia ia,
         @DefaultValue Acta acta,
-        @DefaultValue List<String> corsOrigenes) {
+        @DefaultValue List<String> corsOrigenes,
+        String frontDir) {
 
     public record Subida(
             @DefaultValue("4GB") DataSize tamanoMaximo,
@@ -66,10 +67,14 @@ public record AppProperties(
             @DefaultValue("3") int maxIntentos) {
     }
 
-    /** plazo: tiempo sin latido tras el cual el trabajo vuelve a la cola. */
+    /**
+     * plazo: tiempo sin latido tras el cual el trabajo vuelve a la cola. soloLocal: /api/worker solo
+     * responde a llamadas del mismo equipo (todo en el PC con GPU); false si el worker llega por WireGuard.
+     */
     public record Worker(
             @DefaultValue("10m") Duration plazo,
-            @DefaultValue("3") int maxIntentos) {
+            @DefaultValue("3") int maxIntentos,
+            @DefaultValue("true") boolean soloLocal) {
     }
 
     /**

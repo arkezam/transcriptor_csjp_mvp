@@ -19,6 +19,6 @@ public final class PropiedadesDePrueba {
                 null, null, null, null, null, null,
                 new AppProperties.Acta("Corte Superior de Justicia de Puno", "soffice", Duration.ofMinutes(2), true, DataSize.ofMegabytes(5),
                         false, true),
-                List.of());
+                List.of(), null);
     }
 }

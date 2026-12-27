@@ -1,0 +1,21 @@
+# Plantilla: deploy/instalar-portal.sh reemplaza @USUARIO@ y @DESTINO@ y la copia a /etc/systemd/system/.
+[Unit]
+Description=Portal de actas (API y portal web)
+Wants=network-online.target
+After=network-online.target mysql.service
+Requires=mysql.service
+
+[Service]
+Type=simple
+User=@USUARIO@
+# Lee la configuración de @DESTINO@/.env
+WorkingDirectory=@DESTINO@
+ExecStart=/usr/bin/java -Xmx2g -jar @DESTINO@/transcriptor.jar
+# 143: salida normal de Java al recibir SIGTERM
+SuccessExitStatus=143
+Restart=always
+RestartSec=10
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

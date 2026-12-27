@@ -1,0 +1,4 @@
+# Scripts y unidades de systemd: siempre LF, también si el repositorio se clona en Windows
+*.sh text eol=lf
+*.service text eol=lf
+*.env.example text eol=lf
