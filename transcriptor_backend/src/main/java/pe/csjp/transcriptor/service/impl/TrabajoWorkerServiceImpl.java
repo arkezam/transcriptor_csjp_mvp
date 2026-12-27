@@ -28,6 +28,7 @@ import pe.csjp.transcriptor.exception.SolicitudInvalidaException;
 import pe.csjp.transcriptor.repository.TrabajoTranscripcionRepository;
 import pe.csjp.transcriptor.service.AnalisisIaService;
 import pe.csjp.transcriptor.service.AuditoriaService;
+import pe.csjp.transcriptor.service.CorreccionService;
 import pe.csjp.transcriptor.service.TrabajoWorkerService;
 import pe.csjp.transcriptor.service.TranscripcionService;
 import pe.csjp.transcriptor.util.RangoHablantes;
@@ -43,6 +44,7 @@ public class TrabajoWorkerServiceImpl implements TrabajoWorkerService {
     private final TranscripcionService transcripcion;
     private final AnalisisIaService analisisIa;
     private final AuditoriaService auditoria;
+    private final CorreccionService correccion;
     private final AppProperties props;
 
     @Override
@@ -226,14 +228,16 @@ public class TrabajoWorkerServiceImpl implements TrabajoWorkerService {
         }
     }
 
-    private static TrabajoReclamadoResponse respuesta(TrabajoTranscripcion t) {
+    private TrabajoReclamadoResponse respuesta(TrabajoTranscripcion t) {
         Grabacion g = t.getGrabacion();
         RangoHablantes r = RangoHablantes.de(t.getAudiencia());
+        List<String> frases = t.getTipo() == TipoTrabajo.TRANSCRIPCION
+                ? correccion.vocabulario(t.getAudiencia()).frasesRefuerzo() : null;
         return new TrabajoReclamadoResponse(t.getId(), t.getTipo(),
                 g == null ? null : g.getUuid(),
                 g == null ? null : g.getFormatoAudio().extension(),
                 g == null ? null : g.getSha256Audio(),
                 g == null ? null : g.getDuracionAudioSeg(),
-                r.minimo(), r.maximo(), t.getPlazoHasta());
+                r.minimo(), r.maximo(), t.getPlazoHasta(), frases);
     }
 }

@@ -216,6 +216,13 @@ La primera vez se crean 8 términos de ejemplo («de mandada», «aposonamiento�
 
 Un término nuevo se aplica a las próximas transcripciones. En una audiencia ya transcrita hay que pulsar «Volver a corregir» en Revisión (`POST /api/audiencias/{id}/correccion`). Al validar, el literal y sus marcas se borran como siempre.
 
+**Refuerzo en el modelo de transcripción.** Además de corregir después, el servidor manda al worker, con cada transcripción, las frases que el modelo debe preferir (`frases` en la respuesta de `/reclamar`):
+- los nombres de la audiencia, en la forma del acta y en el orden en que se dicen («Néstor Huaraya Colquehuanca»), sus tramos de dos palabras y los apellidos y nombres sueltos;
+- los tramos de hasta tres palabras de las organizaciones;
+- la sede y los términos del glosario (nunca sus variantes, que son lo mal transcrito).
+
+Son 300 frases como máximo. Canary las refuerza en modo rápido: tarda lo mismo que sin refuerzo, y el corrector arregla después lo que se escape. El modelo de la audiencia queda como «nvidia/canary-1b-v2 · refuerzo de N frases». Los nombres solo van al PC con GPU, que de todos modos los escucha en el audio; el LLM sigue sin recibirlos.
+
 ### Importar la agenda desde los PDF de la intranet
 
 Relatoría sube en «Importar agenda» de la Bandeja uno o varios de los PDF que ya genera la intranet (fase 1). El portal primero simula y muestra qué haría con cada causa; nada se guarda hasta pulsar «Importar».

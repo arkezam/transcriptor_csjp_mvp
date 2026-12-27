@@ -20,7 +20,12 @@ public record ResultadoTranscripcionRequest(
     public record Meta(
             @JsonProperty("asr_model") String modeloAsr,
             @JsonProperty("diar_pipeline") String diarizador,
-            @JsonProperty("duration_s") Double duracionSeg) {
+            @JsonProperty("duration_s") Double duracionSeg,
+            @JsonProperty("asr_refuerzo") Refuerzo refuerzo) {
+    }
+    /** Refuerzo de frases que usó el modelo de transcripción: cuántas y con qué peso. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Refuerzo(Integer frases, Double alfa) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

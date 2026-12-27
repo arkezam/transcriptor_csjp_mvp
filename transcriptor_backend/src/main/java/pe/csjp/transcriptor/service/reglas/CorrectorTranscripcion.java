@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,11 +49,14 @@ public final class CorrectorTranscripcion {
         private boolean sedePuno;
         private String sede;
         private int maxPalabras = 1;
+        /** Para el refuerzo de frases del modelo de transcripción: formas correctas, sin variantes. */
+        private final Set<String> frases = new LinkedHashSet<>();
 
         /** Persona: se busca el nombre completo y sus partes (apellidos, nombre y apellido…), en cualquier orden. */
         public Vocabulario persona(String nombre) {
             List<String> w = palabrasDe(formaDeActa(nombre));
             int n = w.size();
+            frasesDeNombre(w, true);
             for (int r = 0; r < n; r++) {
                 List<String> rot = new ArrayList<>(w.subList(r, n));
                 rot.addAll(w.subList(0, r));
@@ -77,6 +81,7 @@ public final class CorrectorTranscripcion {
         public Vocabulario organizacion(String nombre) {
             List<String> w = palabrasDe(formaDeActa(nombre));
             int n = w.size();
+            frasesDeNombre(w, false);
             for (int i = 0; i < n; i++) {
                 for (int j = i + 2; j <= n; j++) {
                     List<String> sub = w.subList(i, j);
@@ -93,7 +98,13 @@ public final class CorrectorTranscripcion {
         /** Término del glosario sin variantes: se busca por parecido. */
         public Vocabulario termino(String termino) {
             if (termino != null && !termino.isBlank()) {
-                agregar(String.join(" ", palabrasDe(termino)), MotivoCorreccion.GLOSARIO, false);
+                String t = String.join(" ", palabrasDe(termino));
+                agregar(t, MotivoCorreccion.GLOSARIO, false);
+                frases.add(t);
+                // Solo en minúscula, el refuerzo deja «D demandante» al empezar una oración
+                if (Character.isLowerCase(t.charAt(0))) {
+                    frases.add(Character.toUpperCase(t.charAt(0)) + t.substring(1));
+                }
             }
             return this;
         }
@@ -120,7 +131,62 @@ public final class CorrectorTranscripcion {
             this.sede = sede == null || sede.isBlank() ? null : sede.strip();
             // El modelo confunde «Puno» con «uno»/«1»: la regla solo tiene sentido para esa sede
             this.sedePuno = this.sede != null && Texto.norm(this.sede).equals("puno");
+            if (this.sede != null) {
+                frases.add(this.sede);
+            }
             return this;
+        }
+
+        /**
+         * Frases para reforzar en el modelo de transcripción, en su forma correcta: nombres completos, sus
+         * tramos de dos palabras («Coaquira Mollehuanca»), los apellidos y nombres sueltos de las personas,
+         * los tramos de hasta tres palabras de las organizaciones, la sede y los términos del glosario.
+         * El refuerzo solo ayuda si se dice la frase entera: por eso van también las partes.
+         */
+        public List<String> frasesRefuerzo() {
+            return frases.stream().limit(MAX_FRASES).toList();
+        }
+
+        private static boolean tramoValido(List<String> sub) {
+            return !PARTICULAS.contains(Texto.norm(sub.getFirst())) && !PARTICULAS.contains(Texto.norm(sub.getLast()));
+        }
+
+        private void frasesDeNombre(List<String> w, boolean persona) {
+            int n = w.size();
+            if (n == 0) {
+                return;
+            }
+            String completo = String.join(" ", w);
+            if (completo.length() <= MAX_LARGO_FRASE) {
+                frases.add(completo);
+            }
+            // La intranet pone los apellidos primero y en la audiencia se dice «Néstor Huaraya»: en las
+            // personas van también las rotaciones del nombre y sus tramos
+            int rotaciones = persona && n <= 5 ? n : 1;
+            int hasta = persona ? 2 : 3;
+            for (int r = 0; r < rotaciones; r++) {
+                List<String> rot = new ArrayList<>(w.subList(r, n));
+                rot.addAll(w.subList(0, r));
+                if (r > 0 && tramoValido(rot)) {
+                    frases.add(String.join(" ", rot));
+                }
+                for (int largo = 2; largo <= Math.min(hasta, n - 1); largo++) {
+                    for (int i = 0; i + largo <= n; i++) {
+                        List<String> sub = rot.subList(i, i + largo);
+                        if (tramoValido(sub)) {
+                            frases.add(String.join(" ", sub));
+                        }
+                    }
+                }
+            }
+            if (persona) {
+                for (String s : w) {
+                    String k = Texto.norm(s).replaceAll("[^a-z]", "");
+                    if (k.length() >= 4 && !PARTICULAS.contains(k) && !COMUNES.contains(k)) {
+                        frases.add(s);
+                    }
+                }
+            }
         }
 
         /** Un nombre escrito todo en mayúsculas se busca y se escribe como en el acta: «Diego Salinas». */
@@ -657,6 +723,10 @@ public final class CorrectorTranscripcion {
                 .map(w -> w.replaceAll("(es|s)$", "").replaceAll("[aeo]$", ""))
                 .collect(Collectors.joining(" "));
     }
+
+    /** Tope de frases por audiencia para el refuerzo, y largo máximo de una frase. */
+    private static final int MAX_FRASES = 300;
+    private static final int MAX_LARGO_FRASE = 120;
 
     /** «Condori y Quispe» son dos personas: una ventana con estas palabras no se junta en un solo nombre. */
     private static final Set<String> CONECTORES = Set.of("y", "e", "o", "u", "ni", "con", "a");

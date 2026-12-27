@@ -1,0 +1,3 @@
+[submodule "transcriptor_prototipo"]
+	path = transcriptor_prototipo
+	url = https://github.com/arkezam/transcriptor_csjp.git

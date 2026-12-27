@@ -140,4 +140,35 @@ class CorrectorTranscripcionTest {
         assertThat(CorrectorTranscripcion.fonetica("Huanca")).isEqualTo(CorrectorTranscripcion.fonetica("Guanca"));
         assertThat(CorrectorTranscripcion.fonetica("Ccallo")).isEqualTo(CorrectorTranscripcion.fonetica("Callo"));
     }
+    @Test
+    void frases_de_refuerzo_con_nombres_completos_sus_partes_sede_y_glosario() {
+        List<String> f = new Vocabulario()
+                .persona("HUARAYA COLQUEHUANCA NESTOR")
+                .persona("Gladys Rubín de Celis")
+                .organizacion("UNIVERSIDAD NACIONAL ANDINA TUPAC CATARI")
+                .reemplazo("de mandada", "demandada")
+                .termino("colegiatura")
+                .sede("Puno")
+                .persona(null)
+                .frasesRefuerzo();
+        // Persona: nombre en la forma del acta y en el orden en que se dice, tramos de dos palabras y sueltas
+        assertThat(f).contains("Huaraya Colquehuanca Néstor", "Néstor Huaraya Colquehuanca", "Néstor Huaraya",
+                "Huaraya Colquehuanca", "Néstor", "Huaraya", "Colquehuanca");
+        // Un tramo no empieza ni termina en partícula; las partículas no van sueltas
+        assertThat(f).contains("Gladys Rubín de Celis", "Rubín de Celis Gladys", "Gladys Rubín", "Rubín", "Celis")
+                .doesNotContain("Rubín de", "de Celis", "de", "de Celis Gladys Rubín");
+        // Organización: completa y tramos de hasta tres palabras, sin palabras sueltas
+        assertThat(f).contains("Universidad Nacional Andina Tupac Catari", "Andina Tupac Catari", "Tupac Catari")
+                .doesNotContain("Andina", "Universidad");
+        // Los términos van también con mayúscula, para cuando empiezan una oración
+        assertThat(f).contains("Puno", "colegiatura", "Colegiatura");
+        // Las variantes del glosario son lo mal transcrito: nunca se refuerzan
+        assertThat(f).doesNotContain("de mandada", "demandada");
+        assertThat(f).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void sin_datos_no_hay_frases() {
+        assertThat(new Vocabulario().frasesRefuerzo()).isEmpty();
+    }
 }

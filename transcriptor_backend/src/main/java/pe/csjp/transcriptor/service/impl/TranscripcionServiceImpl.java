@@ -88,8 +88,20 @@ public class TranscripcionServiceImpl implements TranscripcionService {
                 : tramos.isEmpty() ? 0.0 : tramos.getLast().end();
         a.setDuracionTranscripcionSeg(duracion);
         a.setPorVecinoPct(r.porVecinoPct());
-        a.setModeloAsr(r.meta() == null ? null : r.meta().modeloAsr());
+        a.setModeloAsr(modeloAsr(r.meta()));
         a.setDiarizador(r.meta() == null ? null : r.meta().diarizador());
+    }
+
+    /** «nvidia/canary-1b-v2 · refuerzo de 42 frases»: así queda constancia de cómo se transcribió. */
+    static String modeloAsr(ResultadoTranscripcionRequest.Meta m) {
+        if (m == null || m.modeloAsr() == null) {
+            return null;
+        }
+        var ref = m.refuerzo();
+        String s = ref != null && ref.frases() != null && ref.frases() > 0
+                ? m.modeloAsr() + " · refuerzo de " + ref.frases() + (ref.frases() == 1 ? " frase" : " frases")
+                : m.modeloAsr();
+        return s.length() > 150 ? s.substring(0, 150) : s;
     }
 
     private static VozAudiencia nuevaVoz(Audiencia a, String etiqueta, Hablante h) {
