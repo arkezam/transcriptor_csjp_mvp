@@ -17,6 +17,11 @@ laptop: están hechos para ella.
 
 Todos los comandos van en la terminal de Ubuntu, salvo los que dicen **PowerShell**.
 
+Los comandos de PowerShell que nombran la distribución usan `Ubuntu`. Si `wsl -l -v` muestra otro
+nombre, usa ese. Si olvidaste la contraseña de tu usuario de Ubuntu (la que pide `sudo`), cámbiala
+desde PowerShell con `wsl -d Ubuntu -u root passwd <usuario>`. Por AnyDesk conviene una contraseña
+solo con letras y números: los símbolos pueden llegar cambiados si los teclados no coinciden.
+
 ## 0. Comprobar la base
 
 Ya deberían estar instalados WSL2 con Ubuntu 24.04 y systemd, Docker Engine dentro de Ubuntu y
@@ -196,10 +201,11 @@ al confirmar la última voz, la clasificación con IA se pide sola.
 ## 8. Arranque con Windows (PowerShell como administrador)
 
 Los servicios viven en Ubuntu, que solo se inicia cuando algo lo llama. Esta tarea lo arranca al
-encender el PC, sin iniciar sesión:
+encender el PC, sin iniciar sesión. Cambia `Ubuntu` por el nombre que muestra `wsl -l -v` si es otro
+(por ejemplo `Ubuntu-24.04`):
 
 ```powershell
-$a = New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-d Ubuntu-24.04 --exec sleep infinity"
+$a = New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-d Ubuntu --exec sleep infinity"
 $t = New-ScheduledTaskTrigger -AtStartup
 Register-ScheduledTask -TaskName "WSL portal y worker" -Action $a -Trigger $t -User "$env:USERNAME" -Password "<tu clave de Windows>" -RunLevel Highest
 ```
