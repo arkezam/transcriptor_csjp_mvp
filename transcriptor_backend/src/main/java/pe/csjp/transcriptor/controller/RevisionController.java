@@ -55,6 +55,12 @@ public class RevisionController {
         return revision.dividir(id, request);
     }
 
+    /** Une la intervención con la anterior. */
+    @PostMapping("/intervenciones/{id}/union")
+    public IntervencionResponse unir(@PathVariable Long id) {
+        return revision.unirConAnterior(id);
+    }
+
     @GetMapping("/audiencias/{id}/alertas")
     public List<AlertaResponse> alertas(@PathVariable Long id) {
         return revision.alertas(id);

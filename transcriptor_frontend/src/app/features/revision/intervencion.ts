@@ -137,6 +137,19 @@ export class IntervencionItem {
     void this.store.deshacerCorreccion(this.i(), grupo);
   }
 
+  protected readonly unible = computed(() => !this.bloqueada() && !this.store.literalEliminado() && !!this.store.anterior(this.i()));
+
+  protected unir(): void {
+    const i = this.i();
+    const previa = this.store.anterior(i);
+    if (!previa) return;
+    const avisos: string[] = [];
+    if (previa.hablante !== i.hablante) avisos.push('Hablan personas distintas: en la fila unida quedará una sola.');
+    if (previa.origenTexto === 'IA' || i.origenTexto === 'IA') avisos.push('Lo que redactó la IA se descarta: habrá que pedirlo de nuevo.');
+    if (avisos.length && !confirm(`${avisos.join('\n')}\n\n¿Unir con la intervención de ${tc(previa.inicioSeg)}?`)) return;
+    void this.store.unirConAnterior(i);
+  }
+
   protected alternarDivision(): void {
     this.store.division.set(this.dividiendo() ? null : this.i().id);
   }

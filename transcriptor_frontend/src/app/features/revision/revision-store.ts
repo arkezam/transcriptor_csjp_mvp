@@ -146,6 +146,31 @@ export class RevisionStore {
     }
   }
 
+  /** La intervención de arriba en la audiencia, aunque el filtro la oculte. */
+  anterior(i: Intervencion): Intervencion | null {
+    const l = this.intervenciones();
+    return l[l.findIndex(x => x.id === i.id) - 1] ?? null;
+  }
+
+  async unirConAnterior(i: Intervencion): Promise<void> {
+    const previa = this.anterior(i);
+    if (!previa) return;
+    this.division.set(null);
+    this.ocupado.set(true);
+    try {
+      // Lo que se estaba escribiendo en las dos filas se guarda antes de unirlas
+      await Promise.all([this.colas.get(previa.id), this.colas.get(i.id)]);
+      const unida = await firstValueFrom(this.api.unirConAnterior(i.id));
+      await this.recargar();
+      this.foco.set(unida.id);
+      this.aviso.ok('Intervenciones unidas. Revisa quién habla, el acto y el texto.');
+    } catch {
+      // El aviso muestra el motivo
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
   // ---------- corrección de la transcripción
 
   /** Aplica de nuevo los nombres de la audiencia y el glosario. Lo deshecho a mano no cambia. */

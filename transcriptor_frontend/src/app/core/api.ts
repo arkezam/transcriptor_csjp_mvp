@@ -94,6 +94,10 @@ export class RevisionApi {
     return this.http.post<Intervencion[]>(`/api/intervenciones/${intervencionId}/division`, { indicePalabra });
   }
 
+  unirConAnterior(intervencionId: number): Observable<Intervencion> {
+    return this.http.post<Intervencion>(`/api/intervenciones/${intervencionId}/union`, null);
+  }
+
   /** Vuelve a corregir la audiencia con los nombres registrados y el glosario actual. */
   corregir(id: number) {
     return this.http.post<CorreccionResultado>(`/api/audiencias/${id}/correccion`, null);

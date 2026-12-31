@@ -27,6 +27,9 @@ public interface RevisionService {
     /** Corta la intervención antes de una palabra. Devuelve las dos partes. */
     List<IntervencionResponse> dividir(Long intervencionId, DivisionRequest request);
 
+    /** Une la intervención con la anterior, que es la que queda. Devuelve el resultado. */
+    IntervencionResponse unirConAnterior(Long intervencionId);
+
     List<AlertaResponse> alertas(Long audienciaId);
 
     void marcarRevisada(Long audienciaId, String clave);

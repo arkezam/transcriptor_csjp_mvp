@@ -192,6 +192,32 @@ public class RevisionServiceImpl implements RevisionService {
     }
 
     @Override
+    @Transactional
+    public IntervencionResponse unirConAnterior(Long intervencionId) {
+        Intervencion i = buscarIntervencion(intervencionId);
+        Audiencia a = i.getAudiencia();
+        exigirRevisable(a);
+        exigirLiteral(a, "unir intervenciones");
+        if (iaEnCurso(a)) {
+            // La redacción pedida resume solo una de las partes: llegaría incompleta a la fila unida
+            throw new ConflictoException("Hay un trabajo de IA en curso. Espera a que termine para unir intervenciones.");
+        }
+        List<Intervencion> lista = new ArrayList<>(intervenciones.findByAudienciaIdOrderByOrdenAsc(a.getId()));
+        int k = lista.indexOf(i);
+        if (k <= 0) {
+            throw new SolicitudInvalidaException("Es la primera intervención: no hay una anterior con la que unirla.");
+        }
+        Intervencion anterior = lista.get(k - 1);
+        Intervenciones.unir(anterior, i);
+        lista.remove(k);
+        intervenciones.delete(i);
+        Intervenciones.renumerar(lista);
+        intervenciones.flush();
+        auditoria.registrar("INTERVENCION_UNIDA", "Intervencion", anterior.getId(), "con la siguiente, " + intervencionId);
+        return mapper.toResponse(a, anterior, lista);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<AlertaResponse> alertas(Long audienciaId) {
         return calcularAlertas(buscar(audienciaId));
@@ -237,11 +263,14 @@ public class RevisionServiceImpl implements RevisionService {
         if (!props.ia().analisisAutomatico()) {
             return;
         }
-        boolean enCurso = trabajos.existsByAudienciaIdAndTipoInAndEstadoIn(a.getId(),
-                List.of(TipoTrabajo.ANALISIS_IA, TipoTrabajo.REDACCION), List.of(EstadoTrabajo.EN_COLA, EstadoTrabajo.EN_PROCESO));
-        if (!enCurso) {
+        if (!iaEnCurso(a)) {
             analisisIa.encolarAnalisis(a.getId());
         }
+    }
+
+    private boolean iaEnCurso(Audiencia a) {
+        return trabajos.existsByAudienciaIdAndTipoInAndEstadoIn(a.getId(),
+                List.of(TipoTrabajo.ANALISIS_IA, TipoTrabajo.REDACCION), List.of(EstadoTrabajo.EN_COLA, EstadoTrabajo.EN_PROCESO));
     }
 
     private List<AlertaResponse> calcularAlertas(Audiencia a) {

@@ -123,6 +123,9 @@
           @if ((x.palabras?.length ?? 0) > 1) {
             <button class="b lig" type="button" (click)="alternarDivision()">{{ dividiendo() ? 'Cancelar división' : 'Dividir' }}</button>
           }
+          @if (unible()) {
+            <button class="b lig" type="button" [disabled]="store.iaEnCurso() || store.ocupado()" (click)="unir()" title="Junta esta intervención con la de arriba">Unir con la anterior</button>
+          }
         </div>
       }
     </div>
@@ -130,6 +133,13 @@
 }
 @if (dividiendo()) {
   <p class="tip">Elige en «Lo que se dijo» la primera palabra de la segunda parte.</p>
-} @else if (!x.enActa && !bloqueada() && (x.palabras?.length ?? 0) > 1 && x.acto === 'SIN_CLASIFICAR') {
-  <div class="bot"><button class="b lig" type="button" (click)="alternarDivision()">Dividir</button></div>
+} @else if (!x.enActa && !bloqueada()) {
+  <div class="bot">
+    @if ((x.palabras?.length ?? 0) > 1) {
+      <button class="b lig" type="button" (click)="alternarDivision()">Dividir</button>
+    }
+    @if (unible()) {
+      <button class="b lig" type="button" [disabled]="store.iaEnCurso() || store.ocupado()" (click)="unir()" title="Junta esta intervención con la de arriba">Unir con la anterior</button>
+    }
+  </div>
 }

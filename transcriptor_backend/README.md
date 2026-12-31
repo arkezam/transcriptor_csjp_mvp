@@ -142,6 +142,7 @@ util/         usuario, huellas, reparto de palabras, rango de hablantes, texto, 
 | GET | `/api/audiencias/{id}/transcripcion` | Revisión completa: voces, intervenciones (con palabras y tiempos), fórmula y texto final de cada una, último trabajo |
 | PUT | `/api/audiencias/{id}/voces/{vozId}` | `{"rol":"JUEZ","indiceJuez":1,"confirmada":true}`. Al confirmar la última, clasifica |
 | POST | `/api/audiencias/{id}/clasificacion` | Vuelve a clasificar por reglas lo no manual (reemplaza lo que propuso la IA). Útil tras cambiar un rol |
+| POST | `/api/intervenciones/{id}/union` | Une la intervención con la anterior. Conserva lo escrito a mano y descarta lo redactado por la IA. 409 con un trabajo de IA en curso |
 | PUT | `/api/intervenciones/{id}` | Estado completo de la fila: acto, sección, parte, subtipo, turno, texto, confirmada, corrección del hablante. `version` para no pisar a otro (409) |
 | POST | `/api/intervenciones/{id}/division` | `{"indicePalabra":12}`. Corta antes de esa palabra; devuelve las dos partes |
 | POST | `/api/audiencias/{id}/correccion` | Vuelve a corregir la transcripción con los nombres de la audiencia y el glosario actual. Responde cuántos cambios hizo |
